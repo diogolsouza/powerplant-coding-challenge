@@ -1,15 +1,15 @@
 # Powerplant Production Plan API
 
-This is my solution to the powerplant coding challenge. Given a load and a
-set of powerplants, the API works out how much power each plant should
-produce so the total matches the load at the lowest cost.
+My solution for the powerplant coding challenge. You send a load and a list
+of powerplants, and the API tells you how much each plant should produce so
+the total matches the load, using the cheapest plants first.
 
-## What you'll need
+## What you need
 - Python 3.10 or higher
-- Docker, if you'd rather run it in a container (optional)
+- Docker, only if you want to run it in a container
 
-## Getting started
-First, create a virtual environment and install the dependencies:
+## Setup
+Create a virtual environment and install the dependencies.
 
 **Windows (PowerShell):**
 
@@ -27,41 +27,103 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Running the API
-Start the server with:
+If PowerShell blocks the activate script, run this once and try again:
 
-<command>
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
 
-The API runs on http://localhost:8888. To try it out in your browser,
-open http://localhost:8888/docs, where you can send requests directly.
+## Run the API
+From the project root, with the venv active:
 
-## Using it
-Send a POST request to `/productionplan` with a payload like the ones in
-`example_payloads/`. For example:
+```
+uvicorn app.main:app --port 8888
+```
 
-<example request>
+The API is now on http://localhost:8888. The easiest way to try it is
+http://localhost:8888/docs, you can send requests from there.
 
-You'll get back a list with how much power each plant should produce:
+## Use it
+Send a POST to `/productionplan` with one of the payloads from
+`example_payloads/` in the body.
 
-<example response>
+**Linux / macOS:**
 
-## Running the tests
+```bash
+curl -X POST http://localhost:8888/productionplan \
+  -H "Content-Type: application/json" \
+  -d @example_payloads/payload3.json
+```
 
-<command>
+**Windows (PowerShell):**
 
-## Running with Docker
+```powershell
+$body = Get-Content example_payloads/payload3.json -Raw
+Invoke-RestMethod -Uri http://localhost:8888/productionplan -Method Post -Body $body -ContentType "application/json"
+```
 
-<build and run commands>
+You get back how much each plant produces (p, in MW):
 
-## How the project is organized
+```json
+[
+  {"name": "windpark1", "p": 90.0},
+  {"name": "windpark2", "p": 21.6},
+  {"name": "gasfiredbig1", "p": 460.0},
+  {"name": "gasfiredbig2", "p": 338.4},
+  {"name": "gasfiredsomewhatsmaller", "p": 0.0},
+  {"name": "tj1", "p": 0.0}
+]
+```
 
-<small tree, one line per file>
+If something is wrong with the payload you get an error like this:
+
+```json
+{
+  "error": "Invalid payload",
+  "details": ["body -> powerplants -> 0 -> type: Input should be 'gasfired', 'turbojet' or 'windturbine'"]
+}
+```
+
+`example_payloads/payload4.json` has an error in every field, if you want
+to see all of them at once.
+
+## Run the tests
+From the project root, with the venv active:
+
+```
+pytest -v
+```
+
+## Run with Docker
+Docker Desktop needs to be running. From the project root:
+
+```
+docker build -t powerplant-api .
+docker run -p 8888:8888 powerplant-api
+```
+
+Then it works the same as above, on http://localhost:8888.
+
+## Project structure
+
+```
+app/
+├── main.py                  API, endpoint, logging and error handling
+├── models.py                payload and response models, with the checks
+└── services/
+    └── production_plan.py   the calculation (merit order)
+tests/
+└── test_production_plan.py  tests for the calculation
+example_payloads/            the challenge payloads + payload4 (all errors)
+Dockerfile
+requirements.txt
+```
 
 ## How it works
-<Two or three sentences about your approach, in your own words.>
+TODO: write this after the algorithm is done. Two or three lines on
+the idea: cost per MWh, cheapest first, and how Pmin is handled.
 
-If you'd like more detail on the design choices, the algorithm and how
-errors are handled, have a look at [DESIGN.md](DESIGN.md).
+More details on why I did things this way are in [DESIGN.md](DESIGN.md).
 
 ## The challenge
-The original challenge description is in [CHALLENGE.md](CHALLENGE.md).
+The original challenge text is in [CHALLENGE.md](CHALLENGE.md).

@@ -1,0 +1,95 @@
+{
+  "load": -100,
+  "fuels":
+  {
+    "gas(euro/MWh)": -13.4,
+    "kerosine(euro/MWh)": -50.8,
+    "co2(euro/ton)": -20,
+    "wind(%)": 150
+  },
+  "powerplants": [
+    {
+      "name": "",
+      "type": "gasfired",
+      "efficiency": 0.53,
+      "pmin": 100,
+      "pmax": 460
+    },
+    {
+      "name": "unknowntype",
+      "type": "nuclear",
+      "efficiency": 0.53,
+      "pmin": 100,
+      "pmax": 460
+    },
+    {
+      "name": "zeroefficiency",
+      "type": "gasfired",
+      "efficiency": 0,
+      "pmin": 100,
+      "pmax": 460
+    },
+    {
+      "name": "efficiencyabove1",
+      "type": "gasfired",
+      "efficiency": 1.5,
+      "pmin": 100,
+      "pmax": 460
+    },
+    {
+      "name": "negativepmin",
+      "type": "turbojet",
+      "efficiency": 0.3,
+      "pmin": -10,
+      "pmax": 16
+    },
+    {
+      "name": "negativepmax",
+      "type": "turbojet",
+      "efficiency": 0.3,
+      "pmin": 0,
+      "pmax": -50
+    },
+    {
+      "name": "pminabovepmax",
+      "type": "gasfired",
+      "efficiency": 0.37,
+      "pmin": 300,
+      "pmax": 200
+    },
+    {
+      "name": "efficiencynotanumber",
+      "type": "gasfired",
+      "efficiency": "high",
+      "pmin": 40,
+      "pmax": 210
+    },
+    {
+      "name": "missingpmax",
+      "type": "gasfired",
+      "efficiency": 0.53,
+      "pmin": 100
+    },
+    {
+      "name": "manyerrors",
+      "type": "coal",
+      "efficiency": -1,
+      "pmin": -5,
+      "pmax": -1
+    },
+    {
+      "name": "validwindpark",
+      "type": "windturbine",
+      "efficiency": 1,
+      "pmin": 0,
+      "pmax": 150
+    },
+    {
+      "name": "validgasfired",
+      "type": "gasfired",
+      "efficiency": 0.53,
+      "pmin": 100,
+      "pmax": 460
+    }
+  ]
+}
