@@ -120,8 +120,15 @@ requirements.txt
 ```
 
 ## How it works
-TODO: write this after the algorithm is done. Two or three lines on
-the idea: cost per MWh, cheapest first, and how Pmin is handled.
+For each plant I calculate how much it costs to make 1 MWh. Wind is free,
+gas and kerosine are the fuel price divided by the efficiency. Then I sort
+the plants, cheapest first, and fill the load in that order.
+
+If a plant ends up running below its pmin, I raise it to pmin and take the
+difference back from the cheaper plants before it.
+
+Everything is calculated in tenths of MW as whole numbers, so every value
+is a multiple of 0.1 and the total is always exactly the load.
 
 More details on why I did things this way are in [DESIGN.md](DESIGN.md).
 
