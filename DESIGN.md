@@ -50,11 +50,7 @@ Three layers, all with the same simple format: `{"error": ..., "details": [...]}
   trace comes out empty. I found this while testing.
 
 ## Algorithm
-TODO: write this after the algorithm is done.
-- how the cost per MWh is calculated (and if CO2 is included)
-- merit order: cheapest first
-- how Pmin is handled
-- rounding to 0.1 MW
+Still working on it. I will explain it here when it is done.
 
 ## Tests
 I wrote the tests before the algorithm. They check the rules from the
@@ -67,11 +63,3 @@ missing, and an impossible load gives an error.
   reuse that step and rebuilds are fast.
 - uvicorn runs with `--host 0.0.0.0`, otherwise you can't reach it from
   outside the container.
-
-## Limits and what I would do with more time
-- TODO: limits of the algorithm (after it is done).
-- Validation errors show the plant by its position (`powerplants -> 2`), not
-  by its name. The name could be added from the raw body.
-- pytest and httpx are in the Docker image too. A separate
-  `requirements-dev.txt` would make it smaller.
-- The container runs as root. A non-root user would be safer.

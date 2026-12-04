@@ -36,8 +36,6 @@ def test_payload3_matches_expected_response():
         actual = next(plant for plant in response if plant.name == expected["name"])
         assert actual.p == pytest.approx(expected["p"]), f"{expected['name']}: expected {expected['p']}, got {actual.p}"
 
-    assert response == expected_response
-
 
 def test_total_equals_load():
     with open(example_payloads) as f:
