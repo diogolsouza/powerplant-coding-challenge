@@ -1,1 +1,1 @@
-# I have added this file to make python treat the directory as a package.
+"""Powerplant production plan API."""

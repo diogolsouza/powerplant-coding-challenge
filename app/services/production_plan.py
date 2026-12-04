@@ -4,7 +4,16 @@
 #            first (merit order). No FastAPI in here on purpose, so I can
 #            test it alone.
 # =============================================================================
-from app.models import ProductionPlanRequest, PowerOutput
+from app.models import PlantType, PowerOutput, ProductionPlanRequest
+
+# All the calculation is done in tenths of MW, as integers (910 MW -> 9100)
+TENTHS_PER_MW = 10
+
+# wind comes as a percentage (60 means 60%)
+PERCENT = 100
+
+# each MWh made by a gas-fired plant emits 0.3 ton of CO2 (from the challenge)
+CO2_TON_PER_MWH = 0.3
 
 # =============================================================================
 #  CLASS   : ProductionPlanError
@@ -25,15 +34,15 @@ class ProductionPlanError(Exception):
 #  TYPE         COST
 #  -----------  ---------------------------------------------------------------
 #  windturbine  0, wind is free
-#  gasfired     gas price / efficiency
+#  gasfired     gas price / efficiency + 0.3 x co2 price
 #  turbojet     kerosine price / efficiency
 # =============================================================================
 def calculate_cost_per_mwh(plant, fuels):
-    if plant.type == "windturbine":
+    if plant.type == PlantType.WINDTURBINE:
         return 0
-    elif plant.type == "gasfired":
-        return fuels.gas / plant.efficiency
-    elif plant.type == "turbojet":
+    elif plant.type == PlantType.GASFIRED:
+        return fuels.gas / plant.efficiency + CO2_TON_PER_MWH * fuels.co2
+    elif plant.type == PlantType.TURBOJET:
         return fuels.kerosine / plant.efficiency
     else:
         raise ProductionPlanError(f"Unknown plant type: {plant.type}")
@@ -49,9 +58,9 @@ def calculate_cost_per_mwh(plant, fuels):
 #  turbojet     pmax
 # =============================================================================
 def calculate_production_capacity(plant, fuels):
-    if plant.type == "windturbine":
-        return (plant.pmax * fuels.wind) / 100
-    elif plant.type == "gasfired" or plant.type == "turbojet":
+    if plant.type == PlantType.WINDTURBINE:
+        return (plant.pmax * fuels.wind) / PERCENT
+    elif plant.type == PlantType.GASFIRED or plant.type == PlantType.TURBOJET:
         return plant.pmax
     else:
         raise ProductionPlanError(f"Unknown plant type: {plant.type}")
@@ -77,33 +86,33 @@ def calculate_production_capacity(plant, fuels):
 # =============================================================================
 def calculate_production_plan(request: ProductionPlanRequest)  -> list[PowerOutput]:
     
-    pps = request.powerplants    
+    plants = request.powerplants
 
     # Sort the plants by cost, cheapest first
-    pps = sorted(pps, key=lambda plant: calculate_cost_per_mwh(plant, request.fuels))
+    plants = sorted(plants, key=lambda plant: calculate_cost_per_mwh(plant, request.fuels))
 
-    remaining = round(request.load * 10)
+    remaining = round(request.load * TENTHS_PER_MW)
     production = {}
 
-    for pp in pps:
-        capacity = round(calculate_production_capacity(pp, request.fuels) * 10)
+    for plant in plants:
+        capacity = round(calculate_production_capacity(plant, request.fuels) * TENTHS_PER_MW)
         produced = min(capacity, remaining)
         remaining = remaining - produced
-        production[pp.name] = produced
+        production[plant.name] = produced
 
     
     # pmin problem: if a plant has pmin > 0, it must produce at least that much or it can't run. So we need to check that and adjust the production plan accordingly.
-    for i, pp in enumerate(pps):
+    for i, plant in enumerate(plants):
 
-        pmin = round(pp.pmin * 10)
+        pmin = round(plant.pmin * TENTHS_PER_MW)
 
         # only plants that are ON but below their pmin
-        if 0 < production[pp.name] < pmin:
-            missing = pmin - production[pp.name]
+        if 0 < production[plant.name] < pmin:
+            missing = pmin - production[plant.name]
 
             # most expensive first, never below their own pmin
-            for earlier in reversed(pps[:i]):
-                    can_give = production[earlier.name] - round(earlier.pmin * 10)
+            for earlier in reversed(plants[:i]):
+                    can_give = production[earlier.name] - round(earlier.pmin * TENTHS_PER_MW)
                     give = min(can_give, missing)
                     if give > 0:
                         production[earlier.name] -= give
@@ -112,9 +121,9 @@ def calculate_production_plan(request: ProductionPlanRequest)  -> list[PowerOutp
                         break
 
             if missing > 0:
-                raise ProductionPlanError(f"Cannot run {pp.name} at its pmin")
+                raise ProductionPlanError(f"Cannot run {plant.name} at its pmin")
 
-            production[pp.name] = pmin
+            production[plant.name] = pmin
 
     if remaining > 0:
         raise ProductionPlanError("Load bigger than all plants together")
@@ -123,7 +132,7 @@ def calculate_production_plan(request: ProductionPlanRequest)  -> list[PowerOutp
     
     power_outputs = []
 
-    for pp in pps:
-        power_outputs.append(PowerOutput(name=pp.name, p=production[pp.name] / 10))
+    for plant in plants:
+        power_outputs.append(PowerOutput(name=plant.name, p=production[plant.name] / TENTHS_PER_MW))
     
     return power_outputs

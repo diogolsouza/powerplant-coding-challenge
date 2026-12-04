@@ -4,8 +4,21 @@
 #            the payload with these rules before any of my code runs.
 #            If something is wrong here, the API returns 422 (layer 1).
 # =============================================================================
+from enum import Enum
+
 from pydantic import BaseModel, Field, model_validator
-from typing import Literal
+
+# =============================================================================
+#  CLASS   : PlantType
+#  PURPOSE : The 3 plant types of the challenge, in one place.
+# -----------------------------------------------------------------------------
+#  NOTES   : (str, Enum) so each value is also a normal string, and Pydantic
+#            reads it straight from the JSON.
+# =============================================================================
+class PlantType(str, Enum):
+    GASFIRED = "gasfired"
+    TURBOJET = "turbojet"
+    WINDTURBINE = "windturbine"
 
 # =============================================================================
 #  CLASS   : Fuels
@@ -32,9 +45,7 @@ class Fuels(BaseModel):
 #  FIELD        CONSTRAINT         WHY
 #  -----------  -----------------  --------------------------------------------
 #  name         not empty          it is how the plant shows in the response
-#  type         gasfired,          only these 3 exist in the challenge
-#               turbojet,
-#               windturbine
+#  type         PlantType          only these 3 exist in the challenge
 #  efficiency   > 0 and <= 1       I divide by it to get the cost, so 0 would
 #                                  break. And it is a ratio, max 1.
 #  pmin         >= 0               can be 0 (turbojet and wind have 0)
@@ -44,7 +55,7 @@ class Fuels(BaseModel):
 # =============================================================================
 class Powerplant(BaseModel):
     name: str = Field(min_length=1)
-    type: Literal["gasfired", "turbojet", "windturbine"]
+    type: PlantType
     efficiency: float = Field(gt=0, le=1)
     pmin: float = Field(ge=0)
     pmax: float = Field(ge=0)

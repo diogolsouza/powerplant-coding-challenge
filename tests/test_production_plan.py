@@ -11,12 +11,13 @@
 #  power_within_limits                    p is 0, or between pmin and pmax
 #  all_plants_in_result                   no plant missing in the response
 #  load_too_high_raises_error             impossible load gives an error
+#  co2_added_to_gas_cost                  gas pays 0.3 x co2, the others don't
 # =============================================================================
 import json
 import pytest
 
 from app.models import ProductionPlanRequest
-from app.services.production_plan import calculate_production_plan, ProductionPlanError
+from app.services.production_plan import calculate_production_plan, calculate_cost_per_mwh, ProductionPlanError
 
 example_payloads = 'example_payloads/payload3.json'
 example_responses = 'example_payloads/response3.json'
@@ -101,3 +102,22 @@ def test_load_too_high_raises_error():
 
     with pytest.raises(ProductionPlanError):
         calculate_production_plan(request)
+
+
+def test_co2_added_to_gas_cost():
+    with open(example_payloads) as f:
+        payload = json.load(f)
+
+    request = ProductionPlanRequest(**payload)
+    plants = {plant.name: plant for plant in request.powerplants}
+
+    # gas: 13.4 / 0.53 + 0.3 x 20 = 31.28
+    gas_cost = calculate_cost_per_mwh(plants["gasfiredbig1"], request.fuels)
+    assert gas_cost == pytest.approx(13.4 / 0.53 + 0.3 * 20)
+
+    # turbojet: no CO2 in the challenge, only kerosine / efficiency
+    turbojet_cost = calculate_cost_per_mwh(plants["tj1"], request.fuels)
+    assert turbojet_cost == pytest.approx(50.8 / 0.3)
+
+    # wind is free
+    assert calculate_cost_per_mwh(plants["windpark1"], request.fuels) == 0
